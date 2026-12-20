@@ -1,18 +1,22 @@
+# Sürümler sabitlendi: kaydedilen model (models/model.pkl) bu sürümlerle üretildi.
+# Farklı sürümlerle model dosyası açılamayabilir veya farklı sonuç verebilir.
+
 # Veri işleme
-pandas>=3.0
-numpy>=2.3
+pandas==3.1.2
+numpy==2.5.5
+scipy==1.18.1
 
 # Makine öğrenmesi
-scikit-learn>=1.10   # LogisticRegression(alpha=...) 1.10 ile geldi
-xgboost>=3.1
-joblib>=1.5
+scikit-learn==1.10.0
+xgboost==3.4.1
+joblib==1.6.0
 
 # Görselleştirme
-matplotlib>=3.10
-seaborn>=0.13
+matplotlib==3.11.2
+seaborn==0.13.2
 
 # Web uygulaması
-streamlit>=1.50
+streamlit==1.68.0
 
 # Notebook'ları VS Code'da çalıştırmak için
-ipykernel>=7.0
+ipykernel==7.4.0
