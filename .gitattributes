@@ -1,0 +1,5 @@
+# Bu dosyalar ikili (binary): Git satır sonlarını (Windows CRLF / Linux LF) değiştirmesin
+*.pkl binary
+*.png binary
+*.pdf binary
+*.csv text eol=lf
