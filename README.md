@@ -10,7 +10,11 @@ Bir otel rezervasyonunun, yapıldığı anda iptal edilip edilmeyeceğini tahmin
 - **Hedef değişken:** `is_canceled` (1 = iptal, 0 = gerçekleşti)
 - Dosya: `data/hotel_bookings.csv`
 
-## Yöntem (plan)
+## Rapor
+
+Proje raporu: [reports/rapor.pdf](reports/rapor.pdf) (Markdown kaynağı: [reports/rapor.md](reports/rapor.md))
+
+## Yöntem
 
 1. Keşifçi veri analizi (EDA)
 2. Ön işleme: sızıntı sütunlarının atılması, eksik/hatalı veriler, özellik türetme, kodlama ve ölçekleme (scikit-learn Pipeline)
