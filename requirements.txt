@@ -1,0 +1,18 @@
+# Veri işleme
+pandas>=3.0
+numpy>=2.3
+
+# Makine öğrenmesi
+scikit-learn>=1.8
+xgboost>=3.1
+joblib>=1.5
+
+# Görselleştirme
+matplotlib>=3.10
+seaborn>=0.13
+
+# Web uygulaması
+streamlit>=1.50
+
+# Notebook'ları VS Code'da çalıştırmak için
+ipykernel>=7.0

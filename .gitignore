@@ -1,0 +1,15 @@
+# Sanal ortam (herkes kendi bilgisayarında yeniden kurar, repoya konmaz)
+.venv/
+venv/
+
+# Python'un otomatik oluşturduğu önbellek dosyaları
+__pycache__/
+*.pyc
+
+# Jupyter'ın otomatik kayıt klasörü
+.ipynb_checkpoints/
+
+# Editör ve işletim sistemi dosyaları
+.vscode/
+.DS_Store
+Thumbs.db
