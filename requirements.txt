@@ -3,7 +3,7 @@ pandas>=3.0
 numpy>=2.3
 
 # Makine öğrenmesi
-scikit-learn>=1.8
+scikit-learn>=1.10   # LogisticRegression(alpha=...) 1.10 ile geldi
 xgboost>=3.1
 joblib>=1.5
 
