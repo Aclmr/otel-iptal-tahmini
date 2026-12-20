@@ -5,7 +5,7 @@ subtitle: "Makine Öğrenmesi Dönem Projesi Raporu"
 
 | | |
 |---|---|
-| **Öğrenci** | [Ad Soyad] - [Öğrenci No] |
+| **Öğrenci** | Emre Açıl - 1306220081 |
 | **Tema** | Turizm |
 | **Veri seti** | [Hotel Booking Demand (Kaggle)](https://www.kaggle.com/datasets/jessemostipak/hotel-booking-demand) |
 | **Kaynak kod** | [github.com/Aclmr/otel-iptal-tahmini](https://github.com/Aclmr/otel-iptal-tahmini) |

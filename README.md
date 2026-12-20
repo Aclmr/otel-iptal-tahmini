@@ -1,5 +1,7 @@
 # Otel Rezervasyon İptali Tahmini
 
+**Hazırlayan:** Emre Açıl (1306220081), Makine Öğrenmesi dönem projesi
+
 Bir otel rezervasyonunun, yapıldığı anda iptal edilip edilmeyeceğini tahmin eden makine öğrenmesi projesi ve bu modeli kullanan Streamlit web uygulaması.
 
 ## Veri seti
