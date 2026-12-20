@@ -21,13 +21,17 @@ Bir otel rezervasyonunun, yapıldığı anda iptal edilip edilmeyeceğini tahmin
 
 ## Sonuçlar (test seti)
 
-| Model | Baseline F1 | Optimize F1 | Optimize ROC-AUC |
+| Model | Baseline F1 | Optimize F1 | ROC-AUC |
 |---|---|---|---|
 | Lojistik Regresyon | 0,529 | 0,623 | 0,832 |
 | Random Forest | 0,652 | 0,700 | 0,893 |
-| **XGBoost** | 0,664 | **0,707** | **0,899** |
+| XGBoost | 0,664 | 0,707 | 0,899 |
+| XGBoost (otopark özelliği çıkarıldı) | | 0,689 | 0,883 |
+| **XGBoost (otoparksız, kalibre) - Final** | | **0,691** | **0,883** |
 
-Web uygulamasında XGBoost kullanılıyor. Ayrıntılı yorum: `notebooks/02_modelleme.ipynb`, bölüm 10.
+Otopark talebi özelliği modelden çıkarıldı: veride otopark isteyen hiçbir rezervasyon iptal edilmemiş, bu bilgi büyük ihtimalle
+girişte kaydediliyor (sızıntı). Final modelin olasılıkları isotonic kalibrasyonla düzeltildi ve "iptal" kararı için eşik
+F1'e göre seçildi (0,35). Web uygulaması bu final modeli kullanıyor. Ayrıntılı yorum: `notebooks/02_modelleme.ipynb`, bölüm 9-12.
 
 ## Proje yapısı
 
@@ -53,7 +57,7 @@ pip install -r requirements.txt
 
 ## Çalıştırma
 
-1. (İsteğe bağlı) Notebook'ları sırayla çalıştır: `01_eda.ipynb`, `02_modelleme.ipynb`. İkincisi `models/model.pkl`'i yeniden üretir (~10 dk).
+1. (İsteğe bağlı) Notebook'ları sırayla çalıştır: `01_eda.ipynb`, `02_modelleme.ipynb`. İkincisi `models/model.pkl`'i yeniden üretir (~15 dk).
 2. Web uygulamasını başlat (proje kök klasöründe):
 
 ```bash
@@ -61,6 +65,6 @@ streamlit run app/app.py
 ```
 
 Tarayıcıda `http://localhost:8501` açılır. Uygulamanın üç sekmesi var:
-- **Tahmin:** rezervasyon bilgilerini gir, iptal olasılığını, risk seviyesini ve bu tahmini en çok etkileyen faktörleri (SHAP) gör.
+- **Tahmin:** rezervasyon bilgilerini gir, iptal olasılığını, model kararını, risk seviyesini ve bu tahmini en çok etkileyen faktörleri (SHAP) gör. Fiyat boş bırakılırsa seçilen otel ve ay için tipik fiyat kullanılır.
 - **Model karşılaştırma:** üç modelin test sonuçları ve grafikler.
 - **Hakkında:** problem, yöntem ve kısıtlar.

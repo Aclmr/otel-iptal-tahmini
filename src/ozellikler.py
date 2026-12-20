@@ -130,7 +130,7 @@ class UstKirpici(BaseEstimator, TransformerMixin):
         return np.asarray(input_features, dtype=object)
 
 
-def on_isleyici_olustur() -> ColumnTransformer:
+def on_isleyici_olustur(cikarilacak=()) -> ColumnTransformer:
     """Sayısal ve kategorik sütunlara farklı işlemler uygulayan ColumnTransformer.
 
     Sayısal (kırpılacaklar): eksikse medyan -> üst %1 kırp -> standartlaştır
@@ -143,8 +143,13 @@ def on_isleyici_olustur() -> ColumnTransformer:
 
     OneHotEncoder(handle_unknown="ignore"): eğitimde hiç görülmemiş bir kategori gelirse
     (ör. web formunda) hata vermek yerine o sütunların hepsini 0 yapar.
+
+    cikarilacak: modele VERİLMEYECEK sütunlar (ör. sızıntı şüphesi olan otopark talebi).
+    ColumnTransformer sadece listelediğimiz sütunları alır, diğerlerini atar.
     """
-    digerleri = [s for s in SAYISAL_SUTUNLAR if s not in KIRPILACAK_SUTUNLAR]
+    digerleri = [s for s in SAYISAL_SUTUNLAR
+                 if s not in KIRPILACAK_SUTUNLAR and s not in cikarilacak]
+    kategorikler = [s for s in KATEGORIK_SUTUNLAR if s not in cikarilacak]
 
     kirpilan = Pipeline([
         ("doldur", SimpleImputer(strategy="median")),
@@ -162,5 +167,5 @@ def on_isleyici_olustur() -> ColumnTransformer:
     return ColumnTransformer([
         ("kirpilan", kirpilan, KIRPILACAK_SUTUNLAR),
         ("sayisal", sayisal, digerleri),
-        ("kategorik", kategorik, KATEGORIK_SUTUNLAR),
+        ("kategorik", kategorik, kategorikler),
     ])

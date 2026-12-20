@@ -42,8 +42,11 @@ def modeli_yukle():
 
 
 paket = modeli_yukle()
-pipeline = paket["pipeline"]
+model = paket["model"]                      # kalibre edilmiş, eşiği ayarlanmış final model
+aciklama_pipeline = paket["aciklama_pipeline"]  # SHAP açıklaması için içerideki XGBoost pipeline'ı
+esik = paket["esik"]                        # "iptal" kararı için olasılık eşiği
 varsayilanlar = paket["varsayilanlar"]
+tipik_fiyatlar = paket["tipik_fiyatlar"]    # (otel, ay) -> medyan gecelik fiyat
 
 
 # ---------------------------------------------------------------------------
@@ -95,7 +98,7 @@ OZELLIK_ADLARI = {
     "is_repeated_guest": "Daha önce konaklamış mı", "previous_cancellations": "Önceki iptal sayısı",
     "previous_bookings_not_canceled": "Önceki gerçekleşen rezervasyonlar",
     "booking_changes": "Rezervasyon değişikliği sayısı", "days_in_waiting_list": "Bekleme listesinde gün",
-    "adr": "Gecelik fiyat", "required_car_parking_spaces": "Otopark talebi",
+    "adr": "Gecelik fiyat",
     "total_of_special_requests": "Özel istek sayısı", "total_nights": "Toplam gece",
     "total_guests": "Toplam misafir", "has_kids": "Çocuklu aile", "has_agent": "Acente üzerinden",
     "hotel": "Otel tipi", "meal": "Yemek planı", "market_segment": "Pazar segmenti",
@@ -118,10 +121,10 @@ def katkilari_hesapla(satir: pd.DataFrame) -> pd.Series:
     aynı orijinal sütundan geldiği için katkılarını topluyoruz; kullanıcı "Depozito tipi"
     olarak tek bir satır görüyor.
     """
-    on_isleme = pipeline[:-1]                     # model hariç tüm adımlar
+    on_isleme = aciklama_pipeline[:-1]            # model hariç tüm adımlar
     X = on_isleme.transform(satir)
     adlar = on_isleme.named_steps["on_isleme"].get_feature_names_out()
-    booster = pipeline.named_steps["model"].get_booster()
+    booster = aciklama_pipeline.named_steps["model"].get_booster()
     katki = booster.predict(xgb.DMatrix(X), pred_contribs=True)[0, :-1]  # son sütun = sabit terim
 
     def orijinal_ad(ad):
@@ -177,10 +180,13 @@ with sekme_tahmin:
             st.markdown("**Kanal, ödeme ve istekler**")
             segment = st.selectbox("Rezervasyon kanalı", list(SEGMENT))
             depozito = st.selectbox("Depozito tipi", list(DEPOZITO))
-            adr = st.number_input("Gecelik fiyat (€)", 0.0, 1000.0, 100.0, step=5.0)
+            adr = st.number_input(
+                "Gecelik fiyat (€)", 0.0, 1000.0, value=None, step=5.0,
+                placeholder="Boş bırakılırsa tipik fiyat",
+                help="Boş bırakırsan, seçilen otel tipi ve ay için veri setindeki medyan fiyat kullanılır.",
+            )
             ozel_istek = st.number_input("Özel istek sayısı", 0, 5, 0,
                                          help="Yüksek kat, bebek yatağı, manzaralı oda gibi istekler")
-            otopark = st.checkbox("Otopark talep edildi")
 
         gonder = st.form_submit_button("Tahmin et", type="primary", width="stretch")
 
@@ -188,6 +194,9 @@ with sekme_tahmin:
         # 1) Formda sormadığımız sütunlar eğitim verisindeki en yaygın değerle doldurulur,
         #    formdan gelenler bunların üzerine yazılır.
         seg = SEGMENT[segment]
+        fiyat_tipik = adr is None
+        if fiyat_tipik:
+            adr = float(tipik_fiyatlar[(OTEL[otel], AYLAR[ay])])
         satir = {
             **varsayilanlar,
             "hotel": OTEL[otel],
@@ -209,12 +218,14 @@ with sekme_tahmin:
             "deposit_type": DEPOZITO[depozito],
             "adr": adr,
             "total_of_special_requests": ozel_istek,
-            "required_car_parking_spaces": int(otopark),
         }
         satir = pd.DataFrame([satir])
 
         # 2) Tahmin: predict_proba [[P(gerçekleşir), P(iptal)]] döndürür, ikincisini alıyoruz.
-        olasilik = float(pipeline.predict_proba(satir)[0, 1])
+        #    Model kalibre edildiği için bu sayı gerçek bir olasılık gibi yorumlanabilir.
+        #    predict ise olasılığı, F1'e göre seçilen eşikle karşılaştırıp 0/1 kararı verir.
+        olasilik = float(model.predict_proba(satir)[0, 1])
+        iptal_karari = int(model.predict(satir)[0]) == 1
 
         st.divider()
         st.subheader("Sonuç")
@@ -222,17 +233,25 @@ with sekme_tahmin:
         with k1:
             st.metric("İptal olasılığı", f"%{olasilik * 100:.0f}")
             st.progress(olasilik)
-            if olasilik < 0.3:
+            if olasilik < 0.25:
                 st.success("**Düşük risk**: Rezervasyonun gerçekleşmesi bekleniyor.")
-            elif olasilik < 0.6:
+            elif olasilik < 0.5:
                 st.warning("**Orta risk**: Giriş tarihine yakın bir hatırlatma göndermek faydalı olabilir.")
             else:
                 st.error("**Yüksek risk**: Depozito istemek veya teyit almak düşünülebilir.")
-            st.caption("Eşikler: %30'un altı düşük, %30-60 orta, %60 ve üstü yüksek risk.")
+            st.markdown(
+                f"**Model kararı:** {'İptal edilecek' if iptal_karari else 'Gerçekleşecek'} "
+                f"(karar eşiği %{esik * 100:.0f})"
+            )
+            st.caption(
+                "Karşılaştırma için: veri setindeki genel iptal oranı %28. "
+                "Risk seviyeleri: %25'in altı düşük, %25-50 orta, %50 ve üstü yüksek. "
+                + (f"Fiyat girilmediği için tipik fiyat kullanıldı: {adr:.0f} €." if fiyat_tipik else "")
+            )
 
         with k2:
             st.markdown("**Bu tahmini en çok etkileyen faktörler**")
-            if paket["model_adi"] == "XGBoost":
+            if "aciklama_pipeline" in paket:
                 katki = katkilari_hesapla(satir)
                 en_etkili = katki.reindex(katki.abs().sort_values(ascending=False).index).head(6)
                 tablo = pd.DataFrame({
@@ -257,6 +276,8 @@ with sekme_karsilastirma:
     st.markdown(
         "Modeller 68.785 rezervasyonla eğitildi ve hiç görmedikleri 17.197 rezervasyonda test edildi. "
         "**Baseline** varsayılan ayarları, **Optimize** ise RandomizedSearchCV ile bulunan en iyi ayarları gösteriyor. "
+        "**Otoparksız** satırı, sızıntı şüphesi olan otopark özelliği çıkarılarak eğitilen modeli; **Final** ise "
+        "bu modelin kalibre edilmiş ve karar eşiği ayarlanmış halini (uygulamada kullanılan model) gösteriyor. "
         "Ana metrik: **F1** (iptal sınıfı)."
     )
     sonuclar = paket["sonuclar"].reset_index()
@@ -267,15 +288,16 @@ with sekme_karsilastirma:
     )
 
     st.markdown("**Test F1 skoru**")
-    grafik = sonuclar.pivot(index="Model", columns="Ayar", values="F1")
-    st.bar_chart(grafik, stack=False, y_label="F1")
+    grafik = sonuclar.assign(Etiket=sonuclar["Model"] + " - " + sonuclar["Ayar"]).set_index("Etiket")["F1"]
+    st.bar_chart(grafik, y_label="F1", horizontal=True)
 
     # Notebook'lar çalıştırıldıysa kaydettikleri grafikleri de göster
     sekil_klasoru = KOK / "reports" / "figures"
     sekiller = {
         "Confusion matrix": "11_confusion_matrix.png",
         "ROC eğrileri": "12_roc.png",
-        "XGBoost özellik önemi": "13_ozellik_onemi.png",
+        "XGBoost özellik önemi (otoparklı model)": "13_ozellik_onemi.png",
+        "Kalibrasyon: önce ve sonra": "15_kalibrasyon.png",
     }
     mevcut = {baslik: sekil_klasoru / dosya for baslik, dosya in sekiller.items()
               if (sekil_klasoru / dosya).exists()}
@@ -304,8 +326,11 @@ with sekme_hakkinda:
 4. RandomizedSearchCV ve 5 katlı çapraz doğrulama ile hiperparametre optimizasyonu
 5. Test setinde karşılaştırma: Accuracy, Precision, Recall, F1, ROC-AUC
 
-**Kısıtlar:** Otopark talebi özelliği muhtemelen girişte kaydedildiği için kısmi bir sızıntı olabilir.
-İade edilmeyen depozitolardaki yüksek iptal oranı ise bu veri setine özgü bir durum.
+**Final model:** XGBoost, otopark özelliği çıkarılarak eğitildi (veride otopark isteyen hiçbir rezervasyon iptal
+edilmemiş; bu bilgi büyük ihtimalle girişte kaydediliyor, yani tahmin anında bilinemez). Olasılıklar isotonic
+kalibrasyonla düzeltildi ve "iptal" kararı için eşik F1'e göre seçildi.
+
+**Kısıtlar:** İade edilmeyen depozitolardaki yüksek iptal oranı bu veri setine özgü bir durum.
 Formda sorulmayan alanlar, eğitim verisindeki en yaygın değerlerle doldurulur.
         """
     )
