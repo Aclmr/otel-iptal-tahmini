@@ -16,9 +16,9 @@ subtitle: "Makine Öğrenmesi Dönem Projesi Raporu"
 Bu projede, bir otel rezervasyonunun yapıldığı anda iptal edilip edilmeyeceğini tahmin eden bir sınıflandırma modeli geliştirildi
 ve bu model bir Streamlit web uygulamasına dönüştürüldü. Portekiz'deki iki otelin 119.390 rezervasyonu temizlendikten sonra
 85.982 kayıt kaldı. Lojistik Regresyon, Random Forest ve XGBoost modelleri RandomizedSearchCV ile optimize edildi ve karşılaştırıldı.
-En iyi model XGBoost oldu (test F1 = 0,707, ROC-AUC = 0,899). Analiz sırasında otopark talebi özelliğinin bir veri sızıntısı olduğu
+En iyi model XGBoost oldu (test F1 = 0,706, ROC-AUC = 0,898). Analiz sırasında otopark talebi özelliğinin bir veri sızıntısı olduğu
 tespit edildi ve bu özellik modelden çıkarıldı. Ardından olasılıklar kalibre edildi ve karar eşiği F1'e göre ayarlandı. Web uygulamasında
-kullanılan final modelin test performansı F1 = 0,691, ROC-AUC = 0,883'tür.
+kullanılan final modelin test performansı F1 = 0,690, ROC-AUC = 0,883'tür.
 
 ## 1. Problem tanımı
 
@@ -137,9 +137,9 @@ aramaya eklendi.
 
 | Model | Arama uzayı | Deneme | Süre | En iyi parametreler | CV F1 |
 |---|---|---|---|---|---|
-| Lojistik Regresyon | `alpha` (log-uniform 10⁻⁴-10), `l1_ratio` {0; 0,5; 1}, `class_weight` | 20 | 24 sn | alpha ≈ 0,0002, L2, balanced | 0,618 |
-| Random Forest | `n_estimators` 100-400, `max_depth` {None, 10, 20, 30}, `min_samples_leaf` 1-10, `max_features`, `class_weight` | 15 | 360 sn | 317 ağaç, derinlik 30, min_leaf 2, max_features 0,3, balanced | 0,695 |
-| XGBoost | `n_estimators` 200-800, `learning_rate` (log-uniform 0,01-0,3), `max_depth` 3-10, `subsample`, `colsample_bytree`, `scale_pos_weight` | 25 | 140 sn | 587 ağaç, lr ≈ 0,024, derinlik 10, subsample 0,77, colsample 0,95, scale_pos_weight ≈ 2,6 | 0,700 |
+| Lojistik Regresyon | `alpha` (log-uniform 10⁻⁴-10), `l1_ratio` {0; 0,5; 1}, `class_weight` | 20 | 40 sn | alpha ≈ 0,0002, L2, balanced | 0,618 |
+| Random Forest | `n_estimators` 100-400, `max_depth` {None, 10, 20, 30}, `min_samples_leaf` 1-10, `max_features`, `class_weight` | 15 | 366 sn | 317 ağaç, derinlik 30, min_leaf 2, max_features 0,3, balanced | 0,695 |
+| XGBoost | `n_estimators` 200-800, `learning_rate` (log-uniform 0,01-0,3), `max_depth` 3-10, `subsample`, `colsample_bytree`, `scale_pos_weight` | 25 | 159 sn | 587 ağaç, lr ≈ 0,024, derinlik 10, subsample 0,77, colsample 0,95, scale_pos_weight ≈ 2,6 | 0,700 |
 
 *Not: scikit-learn 1.10 ile lojistik regresyondaki `C` parametresi `alpha` olarak değişti (`C = 1/alpha`).*
 
@@ -151,12 +151,12 @@ Test seti sonuçları:
 
 | Model | Ayar | Accuracy | Precision | Recall | F1 | ROC-AUC |
 |---|---|---|---|---|---|---|
-| Lojistik Regresyon | Baseline | 0,785 | 0,670 | 0,437 | 0,529 | 0,832 |
+| Lojistik Regresyon | Baseline | 0,785 | 0,669 | 0,437 | 0,529 | 0,832 |
 | Random Forest | Baseline | 0,826 | 0,728 | 0,590 | 0,652 | 0,881 |
 | XGBoost | Baseline | 0,830 | 0,727 | 0,611 | 0,664 | 0,889 |
 | Lojistik Regresyon | Optimize | 0,742 | 0,522 | 0,773 | 0,623 | 0,832 |
 | Random Forest | Optimize | 0,818 | 0,642 | 0,771 | 0,700 | 0,893 |
-| **XGBoost** | **Optimize** | 0,816 | 0,630 | **0,807** | **0,707** | **0,899** |
+| **XGBoost** | **Optimize** | 0,815 | 0,628 | **0,806** | **0,706** | **0,898** |
 
 ![Test F1 karşılaştırması](figures/10_f1_karsilastirma.png){width=60%}
 
@@ -170,7 +170,7 @@ Test seti sonuçları:
 |---|---|---|---|
 | Lojistik Regresyon | 0,619 | 0,623 | -0,004 |
 | Random Forest | 0,903 | 0,700 | 0,202 |
-| XGBoost | 0,804 | 0,707 | 0,097 |
+| XGBoost | 0,805 | 0,706 | 0,099 |
 
 **Yorumlar:**
 
@@ -203,24 +203,24 @@ gerçekçi olmayan olasılıklar alıyordu.
 **Otopark sızıntısı:** Eğitim verisinde otopark isteyen hiçbir rezervasyon iptal edilmemiş ve model bunu istisnasız bir kural olarak öğrenmiş.
 Bu özellik, özellik öneminde açık ara birinci sıradaydı. En olası açıklama, otopark bilgisinin müşteri otele geldiğinde kaydedilmesi.
 Yani bu bilgi tahmin anında bilinemez. Özellik çıkarıldı ve XGBoost aynı arama ayarlarıyla yeniden optimize edildi (ablation):
-test F1 **0,707'den 0,689'a**, ROC-AUC **0,899'dan 0,883'e** düştü. Bu küçük düşüş, modelin gerçek hayattaki performansının
+test F1 **0,706'dan 0,690'a**, ROC-AUC **0,898'den 0,883'e** düştü. Bu küçük düşüş, modelin gerçek hayattaki performansının
 daha dürüst bir ölçüsüdür.
 
 **Kalibrasyon:** Sınıf ağırlıklandırma (`scale_pos_weight ≈ 2,6`) F1'i artırırken `predict_proba` çıktılarını yukarı kaydırıyor.
-Model test setinde ortalama **%36,9** iptal tahmin ederken gerçek oran **%27,6** idi. Bunu düzeltmek için iki adım uygulandı:
+Model test setinde ortalama **%37,0** iptal tahmin ederken gerçek oran **%27,6** idi. Bunu düzeltmek için iki adım uygulandı:
 
 1. `CalibratedClassifierCV` (isotonic): Modelin skorlarını, çapraz doğrulama tahminlerinden öğrenilen sıralamayı koruyan bir fonksiyonla
    gerçek olasılıklara çevirir.
-2. `TunedThresholdClassifierCV`: "İptal" kararı için 0,5 yerine F1'i en yüksek yapan eşiği çapraz doğrulamayla seçer. Seçilen eşik **0,354**.
+2. `TunedThresholdClassifierCV`: "İptal" kararı için 0,5 yerine F1'i en yüksek yapan eşiği çapraz doğrulamayla seçer. Seçilen eşik **0,343**.
 
 | | Ortalama tahmin | Gerçek oran | Brier skoru |
 |---|---|---|---|
-| Kalibrasyon öncesi | %36,9 | %27,6 | 0,1334 |
-| Kalibrasyon sonrası | **%27,7** | %27,6 | **0,1199** |
+| Kalibrasyon öncesi | %37,0 | %27,6 | 0,1334 |
+| Kalibrasyon sonrası | **%27,8** | %27,6 | **0,1199** |
 
 ![Kalibrasyon eğrisi: önce ve sonra](figures/15_kalibrasyon.png){width=50%}
 
-**Final model** (otoparksız, kalibre, eşik 0,354): Accuracy 0,812, Precision 0,632, Recall 0,762, **F1 0,691**, **ROC-AUC 0,883**.
+**Final model** (otoparksız, kalibre, eşik 0,343): Accuracy 0,808, Precision 0,623, Recall 0,774, **F1 0,690**, **ROC-AUC 0,883**.
 Bu model F1'i korurken gerçekçi olasılıklar üretiyor ve web uygulamasında kullanılıyor.
 
 ## 9. Web uygulaması

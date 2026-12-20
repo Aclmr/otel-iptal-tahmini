@@ -29,13 +29,13 @@ Proje raporu: [reports/rapor.pdf](reports/rapor.pdf) (Markdown kaynağı: [repor
 |---|---|---|---|
 | Lojistik Regresyon | 0,529 | 0,623 | 0,832 |
 | Random Forest | 0,652 | 0,700 | 0,893 |
-| XGBoost | 0,664 | 0,707 | 0,899 |
-| XGBoost (otopark özelliği çıkarıldı) | | 0,689 | 0,883 |
-| **XGBoost (otoparksız, kalibre) - Final** | | **0,691** | **0,883** |
+| XGBoost | 0,664 | 0,706 | 0,898 |
+| XGBoost (otopark özelliği çıkarıldı) | | 0,690 | 0,883 |
+| **XGBoost (otoparksız, kalibre) - Final** | | **0,690** | **0,883** |
 
 Otopark talebi özelliği modelden çıkarıldı: veride otopark isteyen hiçbir rezervasyon iptal edilmemiş, bu bilgi büyük ihtimalle
 girişte kaydediliyor (sızıntı). Final modelin olasılıkları isotonic kalibrasyonla düzeltildi ve "iptal" kararı için eşik
-F1'e göre seçildi (0,35). Web uygulaması bu final modeli kullanıyor. Ayrıntılı yorum: `notebooks/02_modelleme.ipynb`, bölüm 9-12.
+F1'e göre seçildi (0,34). Web uygulaması bu final modeli kullanıyor. Ayrıntılı yorum: `notebooks/02_modelleme.ipynb`, bölüm 9-12.
 
 ## Proje yapısı
 
